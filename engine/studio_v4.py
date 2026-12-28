@@ -407,7 +407,7 @@ def _page(s, i, n, t, brand, logo, carry=None):
     elif carry or (s.get("photo") and kind in FULL):
         p, pos, half = carry or (s["photo"], s.get("photo_pos"), 0 if s.get("continues") else None)
         v.update(PHOTO_INK, bg="rgb(%s)" % t["night"])
-        wide = "" if half is None else "transform-origin:25% 50%;width:2160px;max-width:none;left:%dpx;right:auto" % (-1080 * half)
+        wide = "" if half is None else "transform-origin:25%% 50%%;width:2160px;max-width:none;left:%dpx;right:auto" % (-1080 * half)
         flat = "" if kind in ("cover", "stat", "insight", "answer", "cta") else ' style="background:linear-gradient(180deg,rgba(%s,.72),rgba(%s,.86))"' % (t["night"], t["night"])
         back = '<div class="photo" style="height:1350px">%s</div><div class="shade%s"%s></div>' % (_img(p, pos, wide), "" if flat else " auto", flat); top = " onph"
     elif s.get("photo"):
