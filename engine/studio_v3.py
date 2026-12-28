@@ -2,9 +2,10 @@
 
 render_set(slides, out_dir, theme, logo=None, brand=None) -> 1080x1350 JPEG paths (carousel slides)
 render_greetings(items, out_dir, brand=None, logo=None) -> 1080x1350 JPEG paths (occasion greetings)
+prepare() -> "ready" once the browser is installed; call it first
 Everything is drawn in code. Fonts Montserrat and Inter are embedded (SIL Open Font License 1.1).
 """
-import html, json, math, os, random, re, subprocess, sys, tempfile
+import html, json, math, os, random, re, subprocess, sys, tempfile, time
 
 W, H = 1080, 1350
 
@@ -356,6 +357,27 @@ def _shoot(pages, out_dir, prefix):
         if not k:
             raise ValueError("Slide %d has too much text to fit. Shorten it and render again." % (i + 1))
     return [j[1] for j in jobs]
+
+
+def prepare(wait=35):
+    """Install the browser in the background, so no single call runs long. Call again until it returns "ready"."""
+    done, log = "/tmp/infz_ready", "/tmp/infz_install.log"
+    if os.environ.get("INFZ_CHROME") or os.path.exists(done):
+        return "ready"
+    if not os.path.exists(log):
+        py = sys.executable
+        subprocess.Popen("(%s -m pip install -q playwright && %s -m playwright install --with-deps chromium && touch %s) > %s 2>&1; [ -f %s ] || mv %s %s.failed" % (py, py, done, log, done, log, log),
+                         shell=True, stdin=subprocess.DEVNULL, start_new_session=True)
+    end = time.time() + wait
+    while time.time() < end:
+        if os.path.exists(done):
+            return "ready"
+        if not os.path.exists(log):
+            time.sleep(1)
+            if not os.path.exists(log) and os.path.exists(log + ".failed"):
+                return "failed, see %s.failed; call prepare() again to retry" % log
+        time.sleep(1)
+    return "installing, call prepare() again"
 
 
 SHOT = r'''
