@@ -4,10 +4,11 @@ prepare() -> "ready" once the browser is installed; call it first
 render_set(slides, out_dir, theme, logo=None, brand=None) -> 1080x1350 JPEG paths (carousel slides)
 render_motion(slides, out) -> MP4 of the cover, for carousels that may open with video
 render_greetings(items, out_dir, brand=None, logo=None) -> 1080x1350 JPEG paths (occasion greetings)
+background(fn, ...) -> runs a slow render (the moving cover) while you poll
 photo_credits(slides) -> caption credit line and the Unsplash photo ids to track
 Fonts Newsreader and Inter are embedded (SIL Open Font License 1.1). Phone photograph: Kelly Sikkema on Unsplash (roJv_dmHKVA).
 """
-import html, json, math, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
+import html, json, math, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.request
 
 W, H = 1080, 1350
 
@@ -96,7 +97,7 @@ def _photo(p):
     if p not in _CACHE:
         u = p
         if "images.unsplash.com" in p and "w=" not in p:
-            u += ("&" if "?" in p else "?") + "w=2600&fm=jpg&q=84"
+            u += ("&" if "?" in p else "?") + "w=2200&fm=jpg&q=84"
         for k in range(3):
             try:
                 with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=40) as r:
@@ -352,7 +353,7 @@ import sys, json, os, subprocess
 from playwright.sync_api import sync_playwright
 a = json.load(open(sys.argv[1])); out = []
 with sync_playwright() as p:
-    kw = {"args": ["--no-sandbox", "--disable-dev-shm-usage", "--allow-file-access-from-files"]}
+    kw = {"args": ["--no-sandbox", "--disable-dev-shm-usage", "--allow-file-access-from-files", "--disable-gpu", "--disable-extensions", "--renderer-process-limit=1"]}
     if a["exe"]: kw["executable_path"] = a["exe"]
     b = p.chromium.launch(**kw)
     pg = b.new_page(viewport={"width": 1080, "height": 1350}, device_scale_factor=1)
@@ -362,14 +363,13 @@ with sync_playwright() as p:
         if not a.get("frames"):
             pg.screenshot(path=dst, type="jpeg", quality=93); continue
         pg.evaluate(a["anim"], a["seconds"] * 1000)
-        ff = subprocess.Popen([a["ffmpeg"], "-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(a["fps"]), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-                               "-vf", "scale=in_range=full:out_range=tv,format=yuv420p", "-movflags", "+faststart", dst], stdin=subprocess.PIPE)
         for i in range(a["frames"]):
             pg.evaluate("t=>{for(const x of window.A)x.currentTime=t}", i * 1000.0 / a["fps"])
-            ff.stdin.write(pg.screenshot(type="jpeg", quality=94))
-        ff.stdin.close()
-        if ff.wait(): raise RuntimeError("Video encoding failed")
+            pg.screenshot(path=os.path.join(a["tmp"], "f%04d.jpg" % i), type="jpeg", quality=93)
     b.close()
+if a.get("frames"):  # encoded after the browser has closed: the autopilot's machine has 1 GB of memory
+    subprocess.run([a["ffmpeg"], "-y", "-loglevel", "error", "-threads", "1", "-framerate", str(a["fps"]), "-i", os.path.join(a["tmp"], "f%04d.jpg"), "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+                    "-x264-params", "threads=1:rc-lookahead=10", "-vf", "scale=in_range=full:out_range=tv,format=yuv420p", "-movflags", "+faststart", a["jobs"][0][1]], check=True)
 json.dump(out, open(a["res"], "w"))
 '''
 
@@ -433,8 +433,13 @@ def _run(pages, dsts, extra=None):
     with open(script, "w") as f:
         f.write(SHOT)
     with open(jf, "w") as f:
-        json.dump(dict({"jobs": jobs, "fit": FIT, "exe": os.environ.get("INFZ_CHROME") or "", "res": res}, **(extra or {})), f)
-    r = subprocess.run([sys.executable, script, jf], capture_output=True, text=True, timeout=170)
+        json.dump(dict({"jobs": jobs, "fit": FIT, "exe": os.environ.get("INFZ_CHROME") or "", "res": res, "tmp": tmp}, **(extra or {})), f)
+    try:
+        r = subprocess.run([sys.executable, script, jf], capture_output=True, text=True, timeout=600)
+    finally:
+        for f in os.listdir(tmp):
+            if f.endswith(".jpg"):
+                os.remove(os.path.join(tmp, f))
     if r.returncode:
         raise RuntimeError("Rendering failed. Call prepare() until it returns \"ready\", then try again. " + r.stderr[-1500:])
     with open(res) as f:
@@ -474,6 +479,19 @@ def prepare(wait=35):
     return "installing, call prepare() again"
 
 
+def background(fn, *args, **kw):
+    """Run a render without holding the call: j = background(render_motion, slides, out); then look at j until it has "result" or "error"."""
+    j = {}
+
+    def go():
+        try:
+            j["result"] = fn(*args, **kw)
+        except Exception as x:
+            j["error"] = str(x)
+    threading.Thread(target=go, daemon=True).start()
+    return j
+
+
 def _brand(brand):
     b = dict(BRAND); b.update(brand or {}); return b
 
@@ -503,7 +521,7 @@ def render_set(slides, out_dir="/tmp/cards", theme="midnight", logo=None, brand=
     return _shoot(pages, out_dir, "slide")
 
 
-def render_motion(slides, out="/tmp/cards/cover.mp4", theme="midnight", logo=None, brand=None, seconds=6, fps=30):
+def render_motion(slides, out="/tmp/cards/cover.mp4", theme="midnight", logo=None, brand=None, seconds=6, fps=24):
     """The first slide of the set as a 1080x1350 MP4 that opens the carousel where video is allowed. It needs a photo. It ends on the finished cover, so a photo that continues still lines up with slide 2."""
     s = slides[0]
     if s.get("type") != "cover" or not s.get("photo"):
