@@ -330,7 +330,7 @@ blockquote{font-weight:400;line-height:1.12;letter-spacing:-.02em;text-wrap:pret
 .hand{position:absolute;left:0;top:140px;width:1080px}.scr{position:absolute;left:320px;top:569px;width:440px;height:920px;background:#fff;border-radius:44px;color:#111827;padding:62px 24px 0;display:flex;flex-direction:column}
 .sh{display:flex;align-items:center;gap:14px;padding-bottom:20px;border-bottom:1.5px solid #E5E7EB;font-size:29px}.sh b{font-weight:600}.av{width:58px;height:58px;border-radius:50%;background:#081029;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600}.av img{width:42px}
 .me{align-self:flex-end;margin-top:40px;background:#1D4ED8;color:#fff;font-weight:600;border-radius:34px 34px 8px 34px;padding:20px 32px;letter-spacing:.02em}.them{align-self:flex-start;margin-top:22px;background:#EEF1F5;border-radius:30px 30px 30px 8px;padding:20px 26px;font-size:29px;line-height:1.35;max-width:350px}
-.hfade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 1050px,#060706 1165px)}
+.hfade{position:absolute;inset:0;background:linear-gradient(180deg,#060706 140px,transparent 420px,transparent 1050px,#060706 1165px)}
 .gt h1{font-size:calc(var(--s)*140px);line-height:.96}
 .strip{position:relative;z-index:3;margin:0 76px;border-top:1.5px solid var(--ln);padding-top:24px;display:flex;flex-direction:column;gap:10px;font-size:26px;line-height:1.3;color:#fff}.strip b{font-weight:550;color:var(--acc)}.strip div{display:flex;justify-content:space-between;gap:20px;white-space:nowrap}
 .w{display:inline-block;overflow:hidden;padding:.06em .04em .2em 0;margin:-.06em -.04em -.2em 0;vertical-align:top}.w>span{display:inline-block}
