@@ -373,15 +373,12 @@ if a.get("frames"):  # encoded after the browser has closed: the autopilot's mac
 json.dump(out, open(a["res"], "w"))
 '''
 
-# the moving cover: the camera eases back from the photograph while the headline rises word by word
-ANIM = """d=>{window.A=[];const go=(e,k,o)=>{if(!e)return;const x=e.animate(k,Object.assign({fill:'both',easing:'cubic-bezier(.2,.7,.2,1)'},o));x.pause();window.A.push(x)};
-go(document.querySelector('.photo .ph'),[{transform:'scale(1.13)'},{transform:'scale(1)'}],{duration:d-600,easing:'cubic-bezier(.25,.1,.4,1)'});
-go(document.querySelector('.auto'),[{opacity:.55},{opacity:1}],{duration:900});
-go(document.querySelector('.kick'),[{opacity:0},{opacity:1}],{duration:700,delay:250});
-const w=[...document.querySelectorAll('.w>span')];w.forEach((e,i)=>go(e,[{transform:'translateY(125%)'},{transform:'none'}],{duration:900,delay:450+i*Math.min(110,1300/w.length)}));
-const t=450+Math.min(1300,w.length*110)+350;
-for(const q of ['.lead','.cstat','.src'])go(document.querySelector('.end '+q),[{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:800,delay:t});
-go(document.querySelector('.sw'),[{transform:'none'},{transform:'translateX(-14px)'},{transform:'none'}],{duration:1100,delay:t+900,iterations:2,easing:'ease-in-out'})}"""
+# the moving cover: the camera eases back from the photograph and the swipe arrow nudges.
+# The headline is there from the first frame, because Instagram shows that frame in the profile grid.
+ANIM = """d=>{window.A=[];const go=(e,k,o)=>{if(!e)return;const x=e.animate(k,Object.assign({fill:'both'},o));x.pause();window.A.push(x)};
+go(document.querySelector('.photo .ph'),[{transform:'scale(1.16)'},{transform:'scale(1)'}],{duration:d-500,easing:'cubic-bezier(.3,.1,.3,1)'});
+go(document.querySelector('.kick'),[{letterSpacing:'.06em'},{letterSpacing:'0em'}],{duration:2600,easing:'cubic-bezier(.2,.7,.2,1)'});
+go(document.querySelector('.sw'),[{transform:'none'},{transform:'translateX(-16px)'},{transform:'none'}],{duration:1200,delay:1500,iterations:3,easing:'ease-in-out'})}"""
 
 
 def _fontcss():
