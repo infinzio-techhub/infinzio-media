@@ -278,8 +278,8 @@ def s_cta(s, t, c):
 def _phone(s, brand, img):
     kw = str(s["keyword"]); name = brand["name"].title()
     av = '<img src="data:image/png;base64,%s">' % img if img else _e(name[:1])
-    return ('<div class="scr"><div class="sh"><div class="av">%s</div><b>%s</b></div><div class="me" style="font-size:%dpx">%s</div><div class="them">Thank you. Which day suits you for a short demo?</div></div>'
-            '<img class="hand" src="data:image/webp;base64,%s"><div class="hfade"></div>') % (av, _e(name), 52 if len(kw) < 9 else 40, _e(kw), PHONE)
+    return ('<div class="scr"><div class="sh"><div class="av">%s</div><b>%s</b></div><div class="me" style="font-size:%dpx">%s</div><div class="them">%s</div></div>'
+            '<img class="hand" src="data:image/webp;base64,%s"><div class="hfade"></div>') % (av, _e(name), 52 if len(kw) < 9 else 40, _e(kw), _e(s.get("reply") or "Thank you. When is a good time to talk?"), PHONE)
 
 
 TYPES = dict(cover=s_cover, stat=s_stat, donut=s_donut, bars=s_bars, columns=s_columns, line=s_line, compare=s_compare, flow=s_flow, insight=s_insight,
